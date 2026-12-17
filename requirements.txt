@@ -1,0 +1,12 @@
+# Jarvis desktop app - runtime requirements (exact versions, tested together)
+PySide6-Essentials==6.12.1
+httpx==0.29.0
+pillow==13.0.0
+mss==10.2.0
+PyAutoGUI==0.9.54
+pyperclip==1.11.0
+numpy==2.5.5
+sounddevice==0.5.6
+scipy==1.18.1
+openwakeword==0.4.0
+onnxruntime==1.32.0
