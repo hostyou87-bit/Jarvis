@@ -26,6 +26,7 @@ jobs:
           if [ -z "$spec" ]; then echo "Jarvis.spec not found in the repository"; exit 1; fi
           dir=$(dirname "$spec")
           echo "Project folder: $dir"
+          ls -la "$dir"
           echo "PROJECT_DIR=$dir" >> "$GITHUB_ENV"
 
       - name: Install dependencies
@@ -36,7 +37,47 @@ jobs:
 
       - name: Make icon
         working-directory: ${{ env.PROJECT_DIR }}
-        run: python assets/make_icon.py
+        shell: bash
+        run: |
+          python - <<'PY'
+          import math
+          from pathlib import Path
+          from PIL import Image, ImageDraw, ImageFilter
+
+          def make_icon(size: int = 256) -> Image.Image:
+              s = size * 4
+              img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+              d = ImageDraw.Draw(img)
+              pad = int(s * 0.04)
+              radius = int(s * 0.24)
+              d.rounded_rectangle([pad, pad, s - pad, s - pad], radius=radius, fill=(10, 16, 30, 255), outline=(34, 211, 238, 110), width=max(1, int(s * 0.012)))
+              glow = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+              gd = ImageDraw.Draw(glow)
+              c = s / 2
+              r = s * 0.27
+              gd.ellipse([c - r * 1.15, c - r * 1.15, c + r * 1.15, c + r * 1.15], fill=(34, 211, 238, 150))
+              glow = glow.filter(ImageFilter.GaussianBlur(int(s * 0.06)))
+              img = Image.alpha_composite(img, glow)
+              orb = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+              px = orb.load()
+              r_in = s * 0.23
+              for y in range(int(c - r_in), int(c + r_in)):
+                  for x in range(int(c - r_in), int(c + r_in)):
+                      dx, dy = x - c, y - c
+                      if math.sqrt(dx * dx + dy * dy) <= r_in:
+                          light = max(0.0, 1.0 - math.sqrt((x - c + r_in * 0.32) ** 2 + (y - c + r_in * 0.36) ** 2) / (r_in * 1.9))
+                          px[x, y] = (int(20 + 170 * light), int(120 + 125 * light), int(160 + 95 * light), 255)
+              img = Image.alpha_composite(img, orb)
+              return img.resize((size, size), Image.LANCZOS)
+
+          out = Path("assets")
+          out.mkdir(exist_ok=True)
+          sizes = [16, 24, 32, 48, 64, 128, 256]
+          imgs = [make_icon(s) for s in sizes]
+          imgs[-1].save(out / "jarvis.png")
+          imgs[-1].save(out / "jarvis.ico", format="ICO", sizes=[(s, s) for s in sizes])
+          print("Wrote", out / "jarvis.ico")
+          PY
 
       - name: Build Jarvis.exe
         working-directory: ${{ env.PROJECT_DIR }}
