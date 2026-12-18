@@ -19,25 +19,37 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Find the project folder
+        shell: bash
+        run: |
+          spec=$(find . -name Jarvis.spec -not -path './.git/*' | head -n 1)
+          if [ -z "$spec" ]; then echo "Jarvis.spec not found in the repository"; exit 1; fi
+          dir=$(dirname "$spec")
+          echo "Project folder: $dir"
+          echo "PROJECT_DIR=$dir" >> "$GITHUB_ENV"
+
       - name: Install dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt "pyinstaller>=6.10,<7"
 
       - name: Make icon
+        working-directory: ${{ env.PROJECT_DIR }}
         run: python assets/make_icon.py
 
       - name: Build Jarvis.exe
+        working-directory: ${{ env.PROJECT_DIR }}
         run: python -m PyInstaller --noconfirm --clean Jarvis.spec
 
       - name: Upload the app
         uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Windows
-          path: dist/Jarvis.exe
+          path: ${{ env.PROJECT_DIR }}/dist/Jarvis.exe
 
       - name: Attach to release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/Jarvis.exe
+          files: ${{ env.PROJECT_DIR }}/dist/Jarvis.exe
